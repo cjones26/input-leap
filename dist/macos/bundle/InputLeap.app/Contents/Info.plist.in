@@ -32,5 +32,12 @@
     <string>© InputLeap contributors</string>
     <key>LSMinimumSystemVersion</key>
     <string>10.12.0</string>
+    <!-- Opt out of automatic/sudden termination: the redirection process runs
+         a windowless Cocoa loop and must not be quit quietly under memory
+         pressure. See https://github.com/input-leap/input-leap/issues/2123 -->
+    <key>NSSupportsAutomaticTermination</key>
+    <false/>
+    <key>NSSupportsSuddenTermination</key>
+    <false/>
   </dict>
 </plist>

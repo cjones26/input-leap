@@ -27,6 +27,7 @@ namespace inputleap {
 NSWindow* g_dragWindow = nullptr;
 OSXDragView* g_dragView = nullptr;
 NSString* g_ext = nullptr;
+static id g_activityToken = nil;
 
 void
 runCocoaApp()
@@ -34,6 +35,21 @@ runCocoaApp()
 	NSAutoreleasePool* pool = [[NSAutoreleasePool alloc] init];
 
 	[NSApplication sharedApplication];
+
+	// Prevent macOS from automatically or "suddenly" terminating this process
+	// under memory pressure. The client/server runs a windowless Cocoa loop
+	// (only the 3x3 helper window below, used for drag-and-drop), so AppKit
+	// otherwise treats it as an idle background app eligible for automatic
+	// termination and lets talagentd "quit it quietly". Under memory pressure
+	// this manifests as a crash/restart loop as the supervising process keeps
+	// relaunching it (see https://github.com/input-leap/input-leap/issues/2123).
+	// This holds a lightweight activity assertion for the lifetime of the loop;
+	// it disables termination only and deliberately does not inhibit sleep.
+	// Note: manual retain/release (this file is not ARC), so retain the token.
+	g_activityToken = [[[NSProcessInfo processInfo]
+		beginActivityWithOptions:(NSActivityAutomaticTerminationDisabled |
+								  NSActivitySuddenTerminationDisabled)
+						  reason:@"InputLeap input redirection active"] retain];
 
     NSWindow* window = [[NSWindow alloc]
 						initWithContentRect: NSMakeRect(0, 0, 3, 3)
@@ -52,6 +68,12 @@ runCocoaApp()
 
 	NSLog(@"starting cocoa loop");
 	[NSApp run];
+
+	if (g_activityToken != nil) {
+		[[NSProcessInfo processInfo] endActivity:g_activityToken];
+		[g_activityToken release];
+		g_activityToken = nil;
+	}
 
 	NSLog(@"cocoa: release");
 	[pool release];

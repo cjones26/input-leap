@@ -1,0 +1,1 @@
+Fix the macOS client dropping its connection and relaunching in a loop when the system is under memory pressure by keeping the operating system from automatically terminating the background process.
